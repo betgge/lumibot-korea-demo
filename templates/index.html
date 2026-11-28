@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한국형 Lumibot 시연</title>
+<style>
+  :root {
+    --bg: #f4f6fa; --card: #ffffff; --ink: #1b2330; --muted: #6b7686; --line: #e3e8ef;
+    --up: #e5383b; --down: #2f6fdb; --ok: #1f9d55; --warn: #d97706; --accent: #4f46e5; --chip: #eef1f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f141b; --card: #171e28; --ink: #e8edf4; --muted: #94a0b2; --line: #263142;
+            --chip: #1f2835; --accent: #8b85ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line);
+           padding: 14px 20px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  header h1 { font-size: 18px; margin: 0 8px 0 0; }
+  header h1 small { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+          background: var(--chip); font-size: 12.5px; white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.on { background: var(--ok); } .dot.off { background: var(--up); } .dot.wait { background: var(--warn); }
+  main { max-width: 1280px; margin: 0 auto; padding: 18px 16px 40px;
+         display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+  .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c7 { grid-column: span 7; } .c8 { grid-column: span 8; }
+  .c6 { grid-column: span 6; } .c12 { grid-column: span 12; }
+  @media (max-width: 980px) { .c4, .c5, .c6, .c7, .c8 { grid-column: span 12; } }
+  .card h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; color: #fff; }
+  .t1 { background: #0f766e; } .t2 { background: #ca8a04; } .t3 { background: #16a34a; } .tx { background: var(--accent); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  input, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+                  border-radius: 8px; padding: 7px 10px; min-width: 0; }
+  button { font: inherit; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-weight: 600;
+           background: var(--chip); color: var(--ink); }
+  button:hover { filter: brightness(0.96); } button:disabled { opacity: .45; cursor: not-allowed; }
+  .primary { background: var(--accent); color: #fff; } .buy { background: var(--up); color: #fff; }
+  .sell { background: var(--down); color: #fff; } .ghost { background: transparent; border: 1px solid var(--line); }
+  .armed { outline: 3px solid var(--warn); }
+  .chip { padding: 4px 10px; border-radius: 999px; background: var(--chip); font-size: 12.5px; cursor: pointer; border: 0; font-weight: 500; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .stat { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+  .stat b { display: block; font-size: 18px; } .stat span { color: var(--muted); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; } td:first-child, th:first-child { text-align: left; }
+  .tl { text-align: left !important; } .muted { color: var(--muted); } .up { color: var(--up); } .down { color: var(--down); }
+  .price { font-size: 30px; font-weight: 700; letter-spacing: -.5px; }
+  .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 10px 0; }
+  .kv div { background: var(--bg); border-radius: 8px; padding: 6px 10px; } .kv span { display: block; color: var(--muted); font-size: 11.5px; }
+  .chart { width: 100%; height: 230px; display: block; }
+  .news { list-style: none; padding: 0; margin: 0; max-height: 470px; overflow: auto; }
+  .news li { padding: 10px 2px; border-bottom: 1px solid var(--line); }
+  .news a { color: var(--ink); font-weight: 600; text-decoration: none; } .news a:hover { text-decoration: underline; }
+  .badge { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 6px; background: var(--ok); color: #fff; }
+  .news p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
+  .log { font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 220px; overflow: auto; margin: 0; }
+  .log div { border-bottom: 1px dashed var(--line); padding: 2px 0; }
+  .scroll { overflow-x: auto; }
+  .note { color: var(--muted); font-size: 12.5px; margin: 6px 0 0; }
+  #toast { position: fixed; right: 18px; bottom: 18px; max-width: 420px; padding: 12px 16px; border-radius: 10px;
+           color: #fff; background: #1b2330; box-shadow: 0 8px 30px rgba(0,0,0,.25); opacity: 0; transition: .25s; pointer-events: none; }
+  #toast.show { opacity: 1; } #toast.err { background: var(--up); } #toast.good { background: var(--ok); }
+</style>
+</head>
+<body>
+<header>
+  <h1>한국형 Lumibot 시연<small>명지대 공개SW실무 6조</small></h1>
+  <span class="pill"><span class="dot" id="d-paper"></span><span id="s-paper">확인 중</span></span>
+  <span class="pill"><span class="dot" id="d-market"></span><span id="s-market">장 상태</span></span>
+  <span class="pill"><span class="dot" id="d-kis"></span>KIS</span>
+  <span class="pill"><span class="dot" id="d-kakao"></span>카카오톡</span>
+  <span class="pill"><span class="dot" id="d-naver"></span><span id="s-naver">네이버</span></span>
+  <span class="pill muted" id="s-version" title="서버를 켤 때 불러온 Lumibot 브랜치와 커밋">Lumibot</span>
+  <span class="pill muted" id="s-now">--:--:--</span>
+</header>
+
+<main>
+  <!-- ① 계좌 -->
+  <section class="card c5">
+    <h2><span class="tag t1">① KIS</span>모의투자 계좌 <button class="ghost" style="margin-left:auto" onclick="loadAccount()">새로고침</button></h2>
+    <div class="stats">
+      <div class="stat"><span>총 평가금액</span><b id="a-total">-</b></div>
+      <div class="stat"><span>주문 가능 현금 (D+2)</span><b id="a-cash">-</b></div>
+      <div class="stat"><span>주식 평가금액</span><b id="a-stock">-</b></div>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>종목</th><th>수량</th><th>평균가</th><th>현재가</th><th>손익</th></tr></thead>
+      <tbody id="a-holdings"><tr><td colspan="5" class="muted">불러오는 중…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <!-- ① 시세·차트 -->
+  <section class="card c7">
+    <h2><span class="tag t1">① KIS</span>시세 · 호가 · 차트</h2>
+    <div class="row">
+      <input id="q-code" value="005930" size="9" placeholder="종목코드">
+      <button class="primary" onclick="loadQuote()">조회</button>
+      <button class="chip" onclick="pick('005930')">삼성전자</button>
+      <button class="chip" onclick="pick('000660')">SK하이닉스</button>
+      <button class="chip" onclick="pick('069500')">KODEX 200 (ETF)</button>
+      <button class="chip" onclick="pick('001440')">대한전선</button>
+    </div>
+    <div class="row" style="align-items:baseline; gap:14px">
+      <span class="price" id="q-price">-</span><span id="q-change" class="muted"></span>
+      <span id="q-name" class="muted"></span><span id="q-etf"></span>
+    </div>
+    <div class="kv">
+      <div><span>매수 1호가</span><b id="q-bid">-</b></div><div><span>매도 1호가</span><b id="q-ask">-</b></div>
+      <div><span>하한가 / 상한가</span><b id="q-limits">-</b></div><div><span>호가 단위</span><b id="q-tick">-</b></div>
+    </div>
+    <div class="row">
+      <button class="chip" id="b-day" onclick="loadBars('day')">일봉 60일</button>
+      <button class="chip" id="b-min" onclick="loadBars('minute')">오늘 1분봉</button>
+      <button class="chip" id="b-5m" onclick="loadBars('5 minutes')">오늘 5분봉</button>
+      <span class="muted" id="c-note"></span>
+    </div>
+    <svg class="chart" id="chart" viewBox="0 0 700 230" preserveAspectRatio="none"></svg>
+  </section>
+
+  <!-- ① 주문 -->
+  <section class="card c12">
+    <h2><span class="tag t1">① KIS</span>모의 주문 (항상 1주) <span class="muted" style="font-weight:400" id="o-guard"></span></h2>
+    <div class="row">
+      <span>종목 <b id="o-code">005930</b></span>
+      <button class="buy order" onclick="armOrder(this, 'buy', 'market')">시장가 매수</button>
+      <button class="sell order" onclick="armOrder(this, 'sell', 'market')">시장가 매도</button>
+      <input id="o-price" size="10" placeholder="지정가">
+      <button class="buy order" onclick="armOrder(this, 'buy', 'limit')">지정가 매수</button>
+      <button class="sell order" onclick="armOrder(this, 'sell', 'limit')">지정가 매도</button>
+      <button class="ghost order" onclick="armOrder(this, 'buy', 'lowlimit')">하한가 대기주문 (취소 시연용)</button>
+    </div>
+    <p class="note">주문 버튼은 실수 방지를 위해 <b>두 번</b> 눌러야 나갑니다. 지정가는 한국 호가 단위에 맞춰 자동 조정되고 (ETF 는 5원 단위), 표의 내역은 한국투자증권 서버 기록 그대로입니다.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>시각</th><th>주문번호</th><th>원주문</th><th class="tl">종목</th><th>구분</th><th>방식</th><th>수량</th>
+        <th>주문가</th><th>체결</th><th>체결가</th><th>Lumibot 상태</th><th></th></tr></thead>
+      <tbody id="o-rows"><tr><td colspan="12" class="muted">오늘 주문 내역을 불러오는 중…</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <!-- ③ 뉴스 -->
+  <section class="card c7">
+    <h2><span class="tag t3">③ 네이버</span>뉴스 수집기</h2>
+    <div class="row">
+      <input id="n-q" value="삼성전자" size="20" placeholder="회사 이름 (쉼표로 여러 개)">
+      <select id="n-hours"><option value="6">최근 6시간</option><option value="12">최근 12시간</option>
+        <option value="24" selected>최근 24시간</option><option value="72">최근 3일</option></select>
+      <select id="n-limit"><option>5</option><option selected>10</option><option>20</option></select>
+      <input id="n-ex" size="18" placeholder="제외 단어 (쉼표로)">
+      <label class="muted"><input type="checkbox" id="n-new"> 새 기사만</label>
+      <button class="primary" onclick="loadNews()">검색</button>
+    </div>
+    <div class="row">
+      <select id="n-scope"><option value="search">이번 검색 결과</option><option value="all">저장된 기사 전체</option></select>
+      <button class="ghost" onclick="exportNews('csv')">CSV 받기</button>
+      <button class="ghost" onclick="exportNews('html')">HTML 받기</button>
+      <button class="ghost" onclick="exportNews('html', true)">HTML 열기</button>
+      <span class="muted" id="n-info"></span>
+    </div>
+    <ul class="news" id="n-list"><li class="muted">회사 이름을 넣고 검색을 누르세요.</li></ul>
+  </section>
+
+  <!-- ② 카카오톡 -->
+  <section class="card c5">
+    <h2><span class="tag t2">② 카카오톡</span>매매 알리미</h2>
+    <p class="note" style="margin-top:0">체결·취소가 되면 Lumibot 엔진이 자동으로 카톡을 보냅니다 (전략 실행 시). 여기서는 직접 보내 봅니다.</p>
+    <div class="row">
+      <input id="k-text" style="flex:1" placeholder="보낼 문장 (비우면 기본 문장)">
+      <button class="primary" onclick="kakaoTest()">테스트 메시지</button>
+    </div>
+    <h2 style="margin-top:18px"><span class="tag tx">①+②+③</span>보유 종목 뉴스 브리핑</h2>
+    <p class="note" style="margin-top:0">KIS 계좌의 보유 종목(없으면 입력한 회사)의 최근 12시간 기사 3개를 종목마다 카톡 한 통으로 보냅니다. 세 기능이 한 번에 이어지는 시연입니다.</p>
+    <div class="row">
+      <input id="k-names" style="flex:1" placeholder="비우면 보유 종목 / 예: 삼성전자, SK하이닉스">
+      <button class="primary" onclick="kakaoBriefing()">브리핑 보내기</button>
+    </div>
+    <div id="k-result" class="note"></div>
+  </section>
+
+  <!-- 활동 기록 -->
+  <section class="card c12">
+    <h2><span class="tag tx">기록</span>활동 기록</h2>
+    <div class="log" id="log"></div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const won = (v) => (v === null || v === undefined || v === "") ? "-" : Math.round(v).toLocaleString("ko-KR") + "원";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let STATUS = {}, CODE = "005930", BARS = "day", QUOTE = null, SEARCH_ID = "";
+
+function toast(msg, kind = "") {
+  const t = $("toast"); t.textContent = msg; t.className = "show " + kind;
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = "", 4200);
+}
+async function api(path, body) {
+  const opt = body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {};
+  const r = await fetch(path, opt); const j = await r.json().catch(() => ({ok: false, error: "응답을 읽지 못했습니다"}));
+  if (!j.ok) throw new Error(j.error || "실패");
+  return j;
+}
+function dot(id, on, wait) { $(id).className = "dot " + (wait ? "wait" : on ? "on" : "off"); }
+
+async function loadStatus() {
+  try {
+    const s = await api("/api/status"); STATUS = s;
+    $("s-paper").textContent = s.paper ? "모의투자" : "실전 (주문 막힘)"; dot("d-paper", s.paper);
+    $("s-market").textContent = (s.market_open ? "장 열림 " : "장 닫힘 ") + s.hours; dot("d-market", s.market_open, !s.market_open);
+    dot("d-kis", s.kis); dot("d-kakao", s.kakao); dot("d-naver", s.naver);
+    $("s-naver").textContent = "네이버 (" + s.naver_mode + ")"; $("s-now").textContent = s.now + " KST";
+    $("s-version").textContent = "Lumibot " + s.version;
+    const can = s.paper && s.market_open;
+    document.querySelectorAll(".order").forEach((b) => b.disabled = !can);
+    $("o-guard").textContent = can ? "" : "— 장 시간(평일 09:00~15:20)에만 주문할 수 있습니다";
+  } catch (e) { toast("상태 확인 실패: " + e.message, "err"); }
+}
+
+async function loadAccount() {
+  try {
+    const a = await api("/api/account");
+    $("a-total").textContent = won(a.total); $("a-cash").textContent = won(a.cash); $("a-stock").textContent = won(a.stock_value);
+    $("a-holdings").innerHTML = a.holdings.length ? a.holdings.map((h) =>
+      `<tr><td>${esc(h.name)} <span class="muted">${esc(h.code)}</span></td><td>${h.qty}</td><td>${won(h.avg)}</td>
+       <td>${won(h.price)}</td><td class="${h.pnl >= 0 ? "up" : "down"}">${won(h.pnl)} (${h.pnl_rate.toFixed(2)}%)</td></tr>`).join("")
+      : `<tr><td colspan="5" class="muted">보유 종목이 없습니다.</td></tr>`;
+  } catch (e) { toast("계좌 조회 실패: " + e.message, "err"); }
+}
+
+const NAMES = {"005930": "삼성전자", "000660": "SK하이닉스", "069500": "KODEX 200", "001440": "대한전선"};
+function pick(code) { $("q-code").value = code; loadQuote(); }
+async function loadQuote() {
+  const code = CODE = $("q-code").value.trim(); $("o-code").textContent = code;
+  // 새 종목을 불러오는 동안 이전 종목의 가격이 남아 있지 않게 비운다 (다른 종목 가격으로 주문하는 실수 방지)
+  QUOTE = null; $("q-price").textContent = "불러오는 중…"; $("q-change").textContent = $("q-name").textContent = $("q-etf").textContent = "";
+  ["q-bid", "q-ask", "q-limits", "q-tick"].forEach((id) => $(id).textContent = "-");
+  $("chart").innerHTML = ""; $("c-note").textContent = ""; $("o-price").value = "";
+  try {
+    const q = await api("/api/quote?code=" + encodeURIComponent(code));
+    if (code !== CODE) return;            // 그 사이 다른 종목을 눌렀으면 늦게 온 결과는 버린다
+    QUOTE = q;
+    $("q-price").textContent = won(q.price); $("q-name").textContent = q.name || NAMES[CODE] || "";
+    const cls = q.change > 0 ? "up" : q.change < 0 ? "down" : "muted", sign = q.change > 0 ? "▲" : q.change < 0 ? "▼" : "";
+    $("q-change").className = cls; $("q-change").textContent = q.change === null ? "" : `${sign} ${Math.abs(q.change).toLocaleString()} (${q.rate}%)  ${q.time}`;
+    $("q-bid").textContent = won(q.bid); $("q-ask").textContent = won(q.ask);
+    $("q-limits").textContent = `${won(q.low_limit)} / ${won(q.high_limit)}`; $("q-tick").textContent = q.tick ? q.tick + "원" : "-";
+    $("q-etf").innerHTML = q.etf ? '<span class="tag tx">ETF · 호가 5원 단위</span>' : "";
+    if (!$("o-price").value || $("o-price")._auto) { $("o-price").value = q.bid || q.price; $("o-price")._auto = true; }
+    loadBars(BARS);
+  } catch (e) { if (code === CODE) { $("q-price").textContent = "-"; toast(e.message, "err"); } }
+}
+
+async function loadBars(ts) {
+  BARS = ts; ["b-day", "b-min", "b-5m"].forEach((id) => $(id).style.outline = "");
+  $({"day": "b-day", "minute": "b-min", "5 minutes": "b-5m"}[ts]).style.outline = "2px solid var(--accent)";
+  const len = ts === "day" ? 60 : ts === "minute" ? 90 : 78, code = CODE;
+  try {
+    const r = await api(`/api/bars?code=${encodeURIComponent(code)}&timestep=${encodeURIComponent(ts)}&length=${len}`);
+    if (code !== CODE || ts !== BARS) return;
+    drawChart(r.bars); $("c-note").textContent = `${r.bars.length}개 · ${r.bars[0].t} ~ ${r.bars[r.bars.length - 1].t}`;
+  } catch (e) { if (code === CODE && ts === BARS) { $("chart").innerHTML = ""; $("c-note").textContent = e.message; } }
+}
+
+function drawChart(bars) {
+  const W = 700, H = 230, P = 6, vH = 40, n = bars.length;
+  const hi = Math.max(...bars.map((b) => b.h)), lo = Math.min(...bars.map((b) => b.l)), vmax = Math.max(...bars.map((b) => b.v)) || 1;
+  const y = (p) => P + (H - vH - 2 * P) * (1 - (p - lo) / ((hi - lo) || 1)), step = (W - 2 * P) / n, w = Math.max(1, step * 0.6);
+  const style = getComputedStyle(document.documentElement), up = style.getPropertyValue("--up"), dn = style.getPropertyValue("--down");
+  let s = "";
+  bars.forEach((b, i) => {
+    const x = P + i * step + step / 2, c = b.c >= b.o ? up : dn, top = y(Math.max(b.o, b.c)), bot = y(Math.min(b.o, b.c));
+    s += `<line x1="${x}" x2="${x}" y1="${y(b.h)}" y2="${y(b.l)}" stroke="${c}" stroke-width="1"/>`;
+    s += `<rect x="${x - w / 2}" y="${top}" width="${w}" height="${Math.max(1, bot - top)}" fill="${c}"><title>${b.t}  시 ${b.o} 고 ${b.h} 저 ${b.l} 종 ${b.c}</title></rect>`;
+    const vh = (vH - 4) * b.v / vmax; s += `<rect x="${x - w / 2}" y="${H - vh}" width="${w}" height="${vh}" fill="${c}" opacity=".35"/>`;
+  });
+  s += `<text x="${W - P}" y="14" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${hi.toLocaleString()}</text>`;
+  s += `<text x="${W - P}" y="${H - vH - 4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${lo.toLocaleString()}</text>`;
+  $("chart").innerHTML = s;
+}
+
+function armOrder(btn, side, kind) {   // 두 번 눌러야 주문 (브라우저 확인창 없이)
+  if (!btn.classList.contains("armed")) {
+    document.querySelectorAll(".armed").forEach((b) => { b.classList.remove("armed"); b.textContent = b._label; });
+    btn._label = btn._label || btn.textContent; btn.classList.add("armed"); btn.textContent = "한 번 더 누르면 주문";
+    clearTimeout(btn._h); btn._h = setTimeout(() => { btn.classList.remove("armed"); btn.textContent = btn._label; }, 4000);
+    return;
+  }
+  btn.classList.remove("armed"); btn.textContent = btn._label; placeOrder(side, kind);
+}
+async function placeOrder(side, kind) {
+  const body = {code: CODE, side, type: kind === "market" ? "market" : "limit"};
+  if (kind === "limit") body.price = $("o-price").value;
+  if (!QUOTE || QUOTE.code !== CODE) return toast("시세를 불러온 뒤 주문하세요", "err");
+  if (kind === "lowlimit") { if (!QUOTE || !QUOTE.low_limit) return toast("먼저 시세를 조회하세요", "err"); body.price = QUOTE.low_limit; }
+  try { const r = await api("/api/order", body); toast(`주문 접수 ${r.order_id}: ${r.text}`, "good"); loadOrders(); setTimeout(loadAccount, 2500); }
+  catch (e) { toast(e.message, "err"); }
+  loadEvents();
+}
+async function cancelOrder(id) {
+  try { await api("/api/cancel", {order_id: id}); toast("취소 요청을 보냈습니다", "good"); setTimeout(loadOrders, 1500); }
+  catch (e) { toast(e.message, "err"); }
+  loadEvents();
+}
+async function loadOrders() {
+  try {
+    const r = await api("/api/orders");
+    $("o-rows").innerHTML = r.orders.length ? r.orders.map((o) => `<tr>
+      <td>${o.time}</td><td>${o.id}</td><td class="muted">${o.orig || ""}</td><td class="tl">${esc(o.name)}</td>
+      <td class="${String(o.side).includes("매수") ? "up" : "down"}">${esc(o.side)}</td><td>${o.kind}</td><td>${o.qty}</td>
+      <td>${o.price ? won(o.price) : "-"}</td><td>${o.filled}</td><td>${o.avg ? won(o.avg) : "-"}</td>
+      <td>${o.lumibot ? esc(o.lumibot) : '<span class="muted">-</span>'}</td>
+      <td>${o.cancelable ? `<button class="ghost" onclick="cancelOrder('${o.id}')">취소</button>` : ""}</td></tr>`).join("")
+      : `<tr><td colspan="12" class="muted">오늘 주문 내역이 없습니다.</td></tr>`;
+  } catch (e) { $("o-rows").innerHTML = `<tr><td colspan="12" class="muted">${esc(e.message)}</td></tr>`; }
+}
+
+async function loadNews() {
+  const q = $("n-q").value.trim();
+  $("n-list").innerHTML = '<li class="muted">불러오는 중…</li>';
+  try {
+    const r = await api(`/api/news?q=${encodeURIComponent(q)}&hours=${$("n-hours").value}&limit=${$("n-limit").value}&exclude=${encodeURIComponent($("n-ex").value)}&new_only=${$("n-new").checked ? 1 : 0}`);
+    SEARCH_ID = r.search_id;
+    $("n-info").textContent = `${r.found}건 중 새 기사 ${r.new}건 · 저장된 기사 ${r.saved}건`;
+    $("n-list").innerHTML = r.items.length ? r.items.map((n) => `<li>${n.new ? '<span class="badge">새 기사</span> ' : ""}<span class="muted">${esc(n.company)} · ${n.time}</span> ·
+      <a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a><p>${esc(n.desc)}</p></li>`).join("")
+      : `<li class="muted">${r.found ? "새 기사가 없습니다 (모두 이미 본 기사)." : "해당 기간 기사가 없습니다."}</li>`;
+  } catch (e) { SEARCH_ID = ""; $("n-info").textContent = ""; $("n-list").innerHTML = `<li class="muted">${esc(e.message)}</li>`; }
+  loadEvents();
+}
+
+async function exportNews(kind, view) {
+  const url = `/api/news/export?kind=${kind}&scope=${$("n-scope").value}&search_id=${SEARCH_ID}${view ? "&view=1" : ""}`;
+  const tab = view ? window.open("", "_blank") : null;      // 누른 순간에 열어야 팝업 차단에 안 걸린다
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error((await r.json()).error || "내보내기 실패");
+    const href = URL.createObjectURL(await r.blob());
+    if (view) { if (tab) tab.location = href; else throw new Error("브라우저가 새 창을 막았습니다. 'HTML 받기'를 쓰세요."); }
+    else {
+      const a = document.createElement("a"); a.href = href;
+      a.download = (r.headers.get("Content-Disposition") || "").match(/filename=([^;]+)/)?.[1] || "news." + kind; a.click();
+      toast("파일을 받았습니다: " + a.download, "good");
+    }
+    setTimeout(() => URL.revokeObjectURL(href), 60000);
+  } catch (e) { if (tab) tab.close(); toast(e.message, "err"); }
+  loadEvents();
+}
+
+async function kakaoTest() {
+  try { await api("/api/kakao/test", {text: $("k-text").value}); toast("카톡을 보냈습니다. 휴대폰을 확인하세요.", "good"); }
+  catch (e) { toast(e.message, "err"); }
+  loadEvents();
+}
+async function kakaoBriefing() {
+  $("k-result").textContent = "보내는 중…";
+  try {
+    const r = await api("/api/kakao/briefing", {names: $("k-names").value});
+    $("k-result").textContent = `${r.source}: ` + r.sent.map((s) => `${s.name} ${s.count}건 ${s.ok ? "보냄" : "실패"}`).join(" · ");
+    toast("뉴스 브리핑을 카톡으로 보냈습니다.", "good");
+  } catch (e) { $("k-result").textContent = e.message; toast(e.message, "err"); }
+  loadEvents();
+}
+
+async function loadEvents() {
+  try {
+    const r = await api("/api/events");
+    $("log").innerHTML = r.events.map((e) => `<div><span class="muted">${e.time}</span> [${esc(e.kind)}] ${esc(e.text)}</div>`).join("")
+      || '<div class="muted">아직 기록이 없습니다.</div>';
+  } catch (e) {}
+}
+
+$("o-price").addEventListener("input", () => $("o-price")._auto = false);
+$("q-code").addEventListener("keydown", (e) => { if (e.key === "Enter") loadQuote(); });
+$("n-q").addEventListener("keydown", (e) => { if (e.key === "Enter") loadNews(); });
+(async () => {
+  await loadStatus(); loadAccount(); await loadQuote(); loadOrders(); loadEvents();
+  setInterval(loadStatus, 15000);
+  setInterval(() => { if (STATUS.market_open) loadOrders(); }, 5000);   // 장중엔 5초마다 체결 확인
+})();
+</script>
+</body>
+</html>

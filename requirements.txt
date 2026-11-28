@@ -1,0 +1,3 @@
+# 6조 Lumibot (한국투자증권 어댑터 + 카카오톡 알리미 + 네이버 뉴스 수집기가 들어 있는 dev 브랜치)
+# Flask, python-dotenv, requests 는 Lumibot 설치 때 같이 들어온다.
+lumibot @ git+https://github.com/juneplus128/lumibot.git@dev

@@ -1,0 +1,11 @@
+# 키·토큰 (절대 올리지 않음)
+.env
+*token*.json
+# 기사 기억·내보낸 파일 (기사 저작권은 언론사에 있음)
+news_data/
+# 파이썬
+venv/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
